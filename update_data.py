@@ -13,7 +13,13 @@ OUT.mkdir(exist_ok=True)
 def get(url, enc="latin-1"):
     r = requests.get(url, headers=UA, timeout=60)
     r.raise_for_status()
-    return pd.read_csv(io.BytesIO(r.content), encoding=enc)
+    try:
+        text = r.content.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        text = r.content.decode("latin-1")
+    df = pd.read_csv(io.StringIO(text))
+    df.columns = [str(c).strip() for c in df.columns]
+    return df
 
 
 def m(s):
