@@ -3,99 +3,42 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Matchweek stats</title>
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<meta name="theme-color" content="#0c3a2b">
+<title>Matchweek</title>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Figtree:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#eef1f4;--ink:#101820;--mute:#5b6773;--line:#c9d1d9;--acc:#0b6e4f}
-@media(prefers-color-scheme:dark){:root{--bg:#10161c;--ink:#e8edf1;--mute:#93a0ac;--line:#2b3641;--acc:#4cc38a}}
+:root{--p1:#0c3a2b;--p2:#0f4433;--ink:#f2f6ef;--mute:#a7c2b3;--line:rgba(242,246,239,.25);--yel:#ffd23f;--red:#ff7a6e}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Barlow,system-ui,sans-serif}
-main{max-width:760px;margin:0 auto;padding:16px}
-h1,h2,summary b{font-family:"Barlow Condensed",Barlow,sans-serif}
-h1{font-size:30px;margin:8px 0 2px}
-h2{font-size:20px;margin:26px 0 4px;padding-bottom:4px;border-bottom:2px solid var(--ink)}
-h3{font-size:15px;margin:14px 0 4px}
-.upd{color:var(--mute);font-size:14px;margin:0 0 12px}
-nav{display:flex;gap:20px;border-bottom:1px solid var(--line)}
-nav button{background:none;border:0;color:var(--mute);font:600 18px Barlow,sans-serif;padding:10px 0;cursor:pointer;border-bottom:3px solid transparent}
-nav button[aria-selected=true]{color:var(--ink);border-color:var(--acc)}
+body{margin:0;color:var(--ink);font:16px/1.4 Figtree,system-ui,sans-serif;background:repeating-linear-gradient(90deg,var(--p1) 0 48px,var(--p2) 48px 96px) fixed}
+h1,h2,.sport button,.bar button,.st b,summary b,.big{font-family:"Big Shoulders Display",Impact,sans-serif}
+header{max-width:780px;margin:auto;padding:20px 16px 14px}
+h1{font-size:58px;line-height:.88;font-weight:800;margin:0;letter-spacing:1px}
+.sub{color:var(--mute);font-size:13px;margin:8px 0 0}
+.sport{display:flex;gap:8px;margin-top:14px}
+.sport button{flex:1;padding:8px;border:2px solid var(--ink);background:none;color:var(--ink);font-size:22px;font-weight:800;letter-spacing:.5px;cursor:pointer}
+.sport button[aria-pressed=true]{background:var(--ink);color:var(--p1)}
+.bar{position:sticky;top:0;z-index:5;background:var(--p1);border-bottom:3px solid var(--ink)}
+.bar div{display:flex;max-width:780px;margin:auto;overflow-x:auto;scrollbar-width:none}
+.bar button{flex:none;padding:13px 16px 9px;background:none;border:0;color:var(--mute);font-size:20px;font-weight:700;cursor:pointer;white-space:nowrap;border-bottom:5px solid transparent;margin-bottom:-3px}
+.bar button[aria-selected=true]{color:var(--ink);border-color:var(--yel)}
+main{max-width:780px;margin:auto;padding:4px 16px 60px}
+h2{font-size:24px;font-weight:700;margin:26px 0 2px;padding-bottom:4px;border-bottom:2px solid var(--ink)}
+h3{font-size:15px;margin:16px 0 4px;color:var(--yel)}
 details{border-bottom:1px solid var(--line)}
-summary{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;cursor:pointer;list-style:none}
+summary{display:flex;align-items:center;gap:12px;padding:13px 0;cursor:pointer;list-style:none}
 summary::-webkit-details-marker{display:none}
-summary b{font-size:21px;font-weight:600}
-summary small,.p small{display:block;color:var(--mute);font:400 13px Barlow,sans-serif}
-.p{text-align:right;font:700 28px "Barlow Condensed",sans-serif;color:var(--acc)}
-table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;margin-bottom:12px;font-size:15px}
-th,td{padding:6px 4px;border-bottom:1px solid var(--line);text-align:right}
+.mt{flex:1;min-width:0}
+summary b{font-size:23px;font-weight:700;line-height:1.1}
+.mt b{display:block}
+small{color:var(--mute);font-size:12px}
+.st{text-align:center;min-width:52px}
+.st b{display:block;font-size:30px;font-weight:800;color:var(--yel);line-height:1}
+details[open] summary .mt b{color:var(--yel)}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;margin-bottom:10px;font-size:15px}
+th,td{padding:7px 4px;border-bottom:1px solid var(--line);text-align:right;vertical-align:top}
 th:first-child,td:first-child{text-align:left}
-th{font-weight:600}
-td.l5{color:var(--mute);font-size:13px}
-.likely{color:var(--acc);font-weight:600}
-.note,.empty{color:var(--mute);font-size:14px;margin-top:20px}
-button:focus-visible,summary:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-</style>
-</head>
-<body>
-<main>
-<h1>Matchweek stats</h1>
-<p class="upd" id="upd"></p>
-<nav role="tablist"><button role="tab" id="t-soccer" aria-selected="true">Football</button><button role="tab" id="t-nfl" aria-selected="false">NFL</button></nav>
-<div id="view"></div>
-</main>
-<script>
-const $ = s => document.querySelector(s), v = x => x == null ? '–' : x;
-const load = async n => { try { return await (await fetch('data/' + n + '.json?' + Date.now())).json(); } catch { return null; } };
-const fmtDay = d => new Date(d + 'T12:00').toLocaleDateString('en-GB', {weekday:'long', day:'numeric', month:'long'});
-
-function soccerTable(g) {
-  const H = g.home, A = g.away;
-  if (!H || !A) return '<p class="empty">Team stats not found for this fixture.</p>';
-  const row = (l, k) => `<tr><td>${l}</td><td>${v(H[k].home)}</td><td>${v(A[k].away)}</td></tr>`;
-  return `<table><tr><th></th><th>${g.home_name}<br><small>at home</small></th><th>${g.away_name}<br><small>away</small></th></tr>
-  ${row('Corners won', 'corners_for')}${row('Corners conceded', 'corners_against')}${row('Total corners in their games', 'corners_total')}
-  <tr><td>Projected corners</td><td class="likely">${v(g.proj && g.proj.home)}</td><td class="likely">${v(g.proj && g.proj.away)}</td></tr>
-  ${row('Cards (yellow + red)', 'cards_for')}${row('Total cards in their games', 'cards_total')}
-  <tr><td>Games played</td><td>${H.games.home}</td><td>${A.games.away}</td></tr></table>`;
-}
-
-function soccer(d) {
-  if (!d || !d.games.length) return '<p class="empty">No fixtures in the next 7 days. Check back after the next data refresh.</p>';
-  let day = '', h = '';
-  for (const g of d.games) {
-    if (g.date !== day) { day = g.date; h += `<h2>${fmtDay(day)}</h2>`; }
-    h += `<details><summary><span><b>${g.home_name} v ${g.away_name}</b><small>${g.league} ${g.time}</small></span>
-      <span class="p">${g.proj ? g.proj.total : '–'}<small>projected corners</small></span></summary>${soccerTable(g)}</details>`;
-  }
-  return h + '<p class="note">Projected corners average each team\'s corners won with the opponent\'s corners conceded, home or away as played. Premier League player fouls and shots are not included yet.</p>';
-}
-
-function players(title, rows) {
-  if (!rows.length) return '';
-  return `<h3>${title}</h3><table><tr><th>Player</th><th>Last 5</th><th>Avg</th><th>Likely</th></tr>` +
-    rows.map(r => `<tr><td>${r.name} <small>${r.pos}</small></td><td class="l5">${r.last5.join(', ')}</td><td>${r.avg}</td><td class="likely">${r.likely}</td></tr>`).join('') + '</table>';
-}
-
-function nfl(d) {
-  if (!d || !d.games.length) return '<p class="empty">No NFL games found for this week.</p>';
-  const side = s => `<h2>${s.team}</h2><p class="note" style="margin:4px 0">${s.opp} allow per game (last 5): pass ${v(s.opp_allows.pass)}, rush ${v(s.opp_allows.rush)}, receiving ${v(s.opp_allows.rec)}.
-    League average: ${d.league_avg.pass} / ${d.league_avg.rush} / ${d.league_avg.rec}.</p>` +
-    players('Passing yards', s.qb) + players('Rushing yards', s.rush) + players('Receiving yards', s.rec);
-  return `<h2>Week ${d.week}</h2>` + d.games.map(g => `<details><summary><span><b>${g.away.team} @ ${g.home.team}</b><small>${g.day} ${g.time}</small></span></summary>${side(g.away)}${side(g.home)}</details>`).join('') +
-    '<p class="note">Likely = the player\'s last-5 average, scaled by how the opponent\'s yards allowed compare with the league average.</p>';
-}
-
-let tab = 'soccer', cache = {};
-async function show(t) {
-  tab = t;
-  for (const k of ['soccer', 'nfl']) $('#t-' + k).setAttribute('aria-selected', k === t);
-  if (!(t in cache)) cache[t] = await load(t);
-  const d = cache[t];
-  $('#upd').textContent = d ? 'Data updated ' + d.updated : '';
-  $('#view').innerHTML = (t === 'soccer' ? soccer : nfl)(d);
-}
-$('#t-soccer').onclick = () => show('soccer');
-$('#t-nfl').onclick = () => show('nfl');
-show('soccer');
-</script>
-</body>
-</html>
+th{font-weight:600;font-size:13px;color:var(--mute)}
+td small{display:block;white-space:nowrap}
+td b{font-size:16px}
+.lk{color:var(--yel);font-weight:700}
+.bet{display:flex;justify-
