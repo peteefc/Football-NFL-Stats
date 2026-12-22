@@ -34,11 +34,15 @@ def avg(l):
 
 def norm(n):
     n = "".join(ch if ch.isalnum() else " " for ch in str(n).lower().replace("'", ""))
-    return " ".join(n.split())
+    n = " ".join(n.split())
+    for suf in (" fc", " afc"):
+        if n.endswith(suf):
+            n = n[: -len(suf)]
+    return ALIAS.get(n, n)
 
 
 def match_team(name, names):
-    n = ALIAS.get(norm(name), norm(name))
+    n = norm(name)
     normed = {norm(k): k for k in names}
     if n in normed:
         return normed[n]
@@ -91,6 +95,25 @@ def proj(h, a):
 def extra_fixtures(existing, T):
     seen = {(g["home_name"], g["away_name"], g["date"]) for g in existing}
     new = []
+    y = TODAY.year if TODAY.month >= 7 else TODAY.year - 1
+    for d, f in (("E0", "en.1"), ("E1", "en.2")):
+        try:
+            u = f"https://raw.githubusercontent.com/openfootball/football.json/master/{y}-{(y + 1) % 100:02d}/{f}.json"
+            matches = requests.get(u, headers=UA, timeout=30).json()["matches"]
+        except Exception as e:
+            print("openfootball failed for", DIVS[d], ":", e)
+            continue
+        for m in matches:
+            dd = m.get("date")
+            if not dd or m.get("score") or not (TODAY <= dt.date.fromisoformat(dd) <= TODAY + dt.timedelta(days=7)):
+                continue
+            hn, an = match_team(m["team1"], T[d]), match_team(m["team2"], T[d])
+            if not hn or not an or (hn, an, dd) in seen:
+                continue
+            seen.add((hn, an, dd))
+            h, a = stats(T[d][hn]), stats(T[d][an])
+            new.append({"div": d, "date": dd, "time": m.get("time") or "", "league": DIVS[d],
+                        "home_name": hn, "away_name": an, "home": h, "away": a, "proj": proj(h, a)})
     for d, lid in TSDB.items():
         try:
             r = requests.get(f"https://www.thesportsdb.com/api/v1/json/3/eventsnextleague.php?id={lid}", headers=UA, timeout=30)
@@ -105,6 +128,7 @@ def extra_fixtures(existing, T):
             hn, an = match_team(e["strHomeTeam"], T[d]), match_team(e["strAwayTeam"], T[d])
             if not hn or not an or (hn, an, dd) in seen:
                 continue
+            seen.add((hn, an, dd))
             h, a = stats(T[d][hn]), stats(T[d][an])
             new.append({"div": d, "date": dd, "time": (e.get("strTime") or "")[:5], "league": DIVS[d],
                         "home_name": hn, "away_name": an, "home": h, "away": a, "proj": proj(h, a)})
@@ -213,7 +237,7 @@ def nfl_picks():
 
 
 res = {"updated": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d %H:%M UTC")}
-print("picks version 1")
+print("picks version 2")
 for name, fn in [("football", football), ("nfl", nfl_picks)]:
     try:
         res[name] = fn()
