@@ -17,7 +17,9 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install pandas requests
-      - run: python update_v2.py
+      - run: python update_v3.py
+        env:
+          API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
       - name: Save data
         run: |
           git config user.name "data-bot"
