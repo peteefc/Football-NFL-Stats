@@ -6,39 +6,16 @@
 <meta name="theme-color" content="#0c3a2b">
 <title>Matchweek</title>
 <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Figtree:wght@400;600;700&display=swap" rel="stylesheet">
-<style>
-:root{--p1:#0c3a2b;--p2:#0f4433;--ink:#f2f6ef;--mute:#a7c2b3;--line:rgba(242,246,239,.25);--yel:#ffd23f;--red:#ff7a6e}
-*{box-sizing:border-box}
-body{margin:0;color:var(--ink);font:16px/1.4 Figtree,system-ui,sans-serif;background:repeating-linear-gradient(90deg,var(--p1) 0 48px,var(--p2) 48px 96px) fixed}
-h1,h2,.sport button,.bar button,.st b,summary b,.big{font-family:"Big Shoulders Display",Impact,sans-serif}
-header{max-width:780px;margin:auto;padding:20px 16px 14px}
-h1{font-size:58px;line-height:.88;font-weight:800;margin:0;letter-spacing:1px}
-.sub{color:var(--mute);font-size:13px;margin:8px 0 0}
-.sport{display:flex;gap:8px;margin-top:14px}
-.sport button{flex:1;padding:8px;border:2px solid var(--ink);background:none;color:var(--ink);font-size:22px;font-weight:800;letter-spacing:.5px;cursor:pointer}
-.sport button[aria-pressed=true]{background:var(--ink);color:var(--p1)}
-.bar{position:sticky;top:0;z-index:5;background:var(--p1);border-bottom:3px solid var(--ink)}
-.bar div{display:flex;max-width:780px;margin:auto;overflow-x:auto;scrollbar-width:none}
-.bar button{flex:none;padding:13px 16px 9px;background:none;border:0;color:var(--mute);font-size:20px;font-weight:700;cursor:pointer;white-space:nowrap;border-bottom:5px solid transparent;margin-bottom:-3px}
-.bar button[aria-selected=true]{color:var(--ink);border-color:var(--yel)}
-main{max-width:780px;margin:auto;padding:4px 16px 60px}
-h2{font-size:24px;font-weight:700;margin:26px 0 2px;padding-bottom:4px;border-bottom:2px solid var(--ink)}
-h3{font-size:15px;margin:16px 0 4px;color:var(--yel)}
-details{border-bottom:1px solid var(--line)}
-summary{display:flex;align-items:center;gap:12px;padding:13px 0;cursor:pointer;list-style:none}
-summary::-webkit-details-marker{display:none}
-.mt{flex:1;min-width:0}
-summary b{font-size:23px;font-weight:700;line-height:1.1}
-.mt b{display:block}
-small{color:var(--mute);font-size:12px}
-.st{text-align:center;min-width:52px}
-.st b{display:block;font-size:30px;font-weight:800;color:var(--yel);line-height:1}
-details[open] summary .mt b{color:var(--yel)}
-table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;margin-bottom:10px;font-size:15px}
-th,td{padding:7px 4px;border-bottom:1px solid var(--line);text-align:right;vertical-align:top}
-th:first-child,td:first-child{text-align:left}
-th{font-weight:600;font-size:13px;color:var(--mute)}
-td small{display:block;white-space:nowrap}
-td b{font-size:16px}
-.lk{color:var(--yel);font-weight:700}
-.bet{display:flex;justify-
+<link rel="stylesheet" href="style.css?v=3">
+</head>
+<body>
+<header>
+<h1>MATCHWEEK</h1>
+<p class="sub" id="upd">Loading</p>
+<div class="sport"><button id="s-football" aria-pressed="true">FOOTBALL</button><button id="s-nfl" aria-pressed="false">NFL</button></div>
+</header>
+<div class="bar"><div id="tabs" role="tablist"></div></div>
+<main id="view"></main>
+<script src="app.js?v=3"></script>
+</body>
+</html>
