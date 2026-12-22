@@ -28,6 +28,6 @@ jobs:
           git add data
           if ! git diff --cached --quiet; then
             git commit -m "Update data"
-            git pull --rebase
+            git pull --rebase -X theirs
             git push
           fi
