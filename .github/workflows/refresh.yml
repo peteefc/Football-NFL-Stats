@@ -20,6 +20,7 @@ jobs:
       - run: python update_v3.py
         env:
           API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
+      - run: python lower_leagues.py
       - run: python picks.py
       - name: Save data
         run: |
