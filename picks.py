@@ -151,7 +151,7 @@ def suggest(games, T):
                 if abs(L - p) > win:
                     continue
                 over = (sum(v > L for v in hl) / len(hl) + sum(v > L for v in al) / len(al)) / 2
-                for direction, rate in (("Over", over), ("Under", 1 - over)):
+                                for direction, rate in (("Over", over),):
                     if rate >= 0.7 and (best is None or abs(L - p) < best[0]):
                         best = (abs(L - p), direction, L, rate)
             if best:
