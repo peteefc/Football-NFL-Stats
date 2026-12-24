@@ -133,7 +133,7 @@ def settle_nfl(entries, G):
 
 
 def main():
-    print("history version 1")
+    print("history version 2")
     pf, hf = OUT / "picks.json", OUT / "history.json"
     if not pf.exists():
         print("no picks.json yet")
@@ -146,8 +146,32 @@ def main():
     if "football" in picks:
         F = picks["football"]
         ok = lambda s: fb_kick(s) > NOW
-        F["singles"] = [s for s in F["singles"] if ok(s)]
-        F["acca"] = build(F["singles"], lambda s: s["match"], ok)
+        future = [s for s in F["singles"] if ok(s)]
+        # Group upcoming fixtures into rounds (a gap of a day with no games starts a new round)
+        games = list(F.get("extra_games", []))
+        sf = OUT / "soccer.json"
+        if sf.exists():
+            games += json.loads(sf.read_text())["games"]
+        dates = sorted({g["date"] for g in games if fb_kick(g) > NOW})
+        clusters, prev = [], None
+        for d in dates:
+            d0 = dt.date.fromisoformat(d)
+            if prev is None or (d0 - prev).days > 1:
+                clusters.append([])
+            clusters[-1].append(d)
+            prev = d0
+        chosen, acca = [], None
+        for c in clusters:
+            inside = [s for s in future if s["date"] in c]
+            cand = build(inside, lambda s: s["match"], ok)
+            if cand:
+                chosen, acca = inside, cand
+                break
+            if inside and not chosen:
+                chosen = inside
+        F["singles"] = (chosen or future)[:10]
+        F["acca"] = acca
+        print("football round used:", (min(x["date"] for x in chosen) + " to " + max(x["date"] for x in chosen)) if chosen else "none")
         track(hist["football"], F["acca"], fb_kick)
         try:
             settle_football(hist["football"])
