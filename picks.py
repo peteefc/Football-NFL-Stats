@@ -103,3 +103,145 @@ def extra_fixtures(existing, T):
         except Exception as e:
             print("openfootball failed for", DIVS[d], ":", e)
             continue
+        for m in matches:
+            dd = m.get("date")
+            if not dd or m.get("score") or not (TODAY <= dt.date.fromisoformat(dd) <= TODAY + dt.timedelta(days=7)):
+                continue
+            hn, an = match_team(m["team1"], T[d]), match_team(m["team2"], T[d])
+            if not hn or not an or (hn, an, dd) in seen:
+                continue
+            seen.add((hn, an, dd))
+            h, a = stats(T[d][hn]), stats(T[d][an])
+            new.append({"div": d, "date": dd, "time": m.get("time") or "", "league": DIVS[d],
+                        "home_name": hn, "away_name": an, "home": h, "away": a, "proj": proj(h, a)})
+    for d, lid in TSDB.items():
+        try:
+            r = requests.get(f"https://www.thesportsdb.com/api/v1/json/3/eventsnextleague.php?id={lid}", headers=UA, timeout=30)
+            events = r.json().get("events") or []
+        except Exception as e:
+            print("second fixtures source failed for", DIVS[d], ":", e)
+            continue
+        for e in events:
+            dd = e.get("dateEvent")
+            if not dd or not (TODAY <= dt.date.fromisoformat(dd) <= TODAY + dt.timedelta(days=7)):
+                continue
+            hn, an = match_team(e["strHomeTeam"], T[d]), match_team(e["strAwayTeam"], T[d])
+            if not hn or not an or (hn, an, dd) in seen:
+                continue
+            seen.add((hn, an, dd))
+            h, a = stats(T[d][hn]), stats(T[d][an])
+            new.append({"div": d, "date": dd, "time": (e.get("strTime") or "")[:5], "league": DIVS[d],
+                        "home_name": hn, "away_name": an, "home": h, "away": a, "proj": proj(h, a)})
+    return new
+
+
+def suggest(games, T):
+    out = []
+    for g in games:
+        H, A = T[g["div"]].get(g["home_name"]), T[g["div"]].get(g["away_name"])
+        if not H or not A:
+            continue
+        for key, label, win in (("tc", "corners", 3), ("tk", "cards", 2)):
+            hl, al = H["h"][key], A["a"][key]
+            if len(hl) < 6 or len(al) < 6:
+                continue
+            p = (sum(hl) / len(hl) + sum(al) / len(al)) / 2
+            best = None
+            for L in [x + 0.5 for x in range(1, 25)]:
+                if abs(L - p) > win or L < (7 if key == "tc" else 3):
+                    continue
+                over = (sum(v > L for v in hl) / len(hl) + sum(v > L for v in al) / len(al)) / 2
+                for direction, rate in (("Over", over),):
+                    if rate >= 0.7 and (best is None or abs(L - p) < best[0]):
+                        best = (abs(L - p), direction, L, rate)
+            if best:
+                out.append({"date": g["date"], "time": g["time"], "league": g["league"],
+                            "match": f"{g['home_name']} v {g['away_name']}", "market": "Total " + label,
+                            "dir": best[1], "line": best[2], "rate": round(best[3], 2), "proj": round(p, 1),
+                            "sample": f"{len(hl)} home games, {len(al)} away games"})
+    return sorted(out, key=lambda s: -s["rate"])
+
+
+def acca(singles, keyf):
+    legs, used = [], set()
+    for s in singles:
+        k = keyf(s)
+        if k in used:
+            continue
+        used.add(k)
+        legs.append(s)
+        if len(legs) == 3:
+            break
+    if len(legs) < 2:
+        return None
+    c = 1.0
+    for s in legs:
+        c *= s["rate"]
+    return {"legs": legs, "combined": round(c, 2)}
+
+
+def football():
+    T = season_data()
+    f = OUT / "soccer.json"
+    existing = json.loads(f.read_text())["games"] if f.exists() else []
+    print("fixtures already known:", {DIVS[d]: sum(g["div"] == d for g in existing) for d in DIVS})
+    extra = extra_fixtures(existing, T)
+    print("extra fixtures added:", len(extra))
+    singles = suggest(existing + extra, T)
+    return {"extra_games": extra, "singles": singles[:10], "acca": acca(singles, lambda s: s["match"])}
+
+
+# --------------------------------------------------------------------- NFL
+def nfl_picks():
+    s = TODAY.year if TODAY.month >= 6 else TODAY.year - 1
+    g = get("https://github.com/nflverse/nfldata/raw/master/data/games.csv", "utf-8")
+    g = g[(g.season == s) & (g.game_type == "REG")]
+    p = get(f"https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_week_{s}.csv", "utf-8")
+    p = p[p.season_type == "REG"].copy()
+    cols = ["passing_yards", "rushing_yards", "receiving_yards"]
+    p[cols] = p[cols].fillna(0)
+    conc, lg = {}, {}
+    for k, c in [("pass", "passing_yards"), ("rush", "rushing_yards"), ("rec", "receiving_yards")]:
+        w = p.groupby(["opponent_team", "week"])[c].sum().reset_index().sort_values("week")
+        per = w.groupby("opponent_team").tail(5).groupby("opponent_team")[c].mean()
+        conc[k], lg[k] = per.to_dict(), float(per.mean())
+    pend = g[g.away_score.isna()]
+    wk = int(pend.week.min()) if len(pend) else int(g.week.max())
+    markets = (("passing_yards", "pass", ["QB"], 180, "passing yards"),
+               ("rushing_yards", "rush", ["RB", "QB", "FB", "WR"], 45, "rushing yards"),
+               ("receiving_yards", "rec", ["WR", "TE", "RB"], 40, "receiving yards"))
+    out = []
+    for _, r in g[g.week == wk].iterrows():
+        for team, opp in ((r.away_team, r.home_team), (r.home_team, r.away_team)):
+            latest = p[p.team == team].week.max()
+            for col, k, pos, floor, label in markets:
+                d = p[(p.team == team) & p.position.isin(pos)]
+                for name, x in d.groupby("player_display_name"):
+                    x = x.sort_values("week")
+                    vals = [int(i) for i in x[col].tolist()[-5:]]
+                    if x.week.max() < latest - 1 or len(vals) < 4 or sum(vals) / len(vals) < floor:
+                        continue
+                    likely = sum(vals) / len(vals) * conc[k].get(opp, lg[k]) / lg[k]
+                    best = None
+                    for L in [i * 5 + 0.5 for i in range(1, 80)]:
+                        hits = sum(v > L for v in vals)
+                        if hits >= 4 and L <= likely * 0.9 and L >= 0.65 * sum(vals) / len(vals):
+                            best = (L, hits)
+                    if best:
+                        out.append({"name": name, "team": team, "opp": opp, "market": label, "line": best[0],
+                                    "hits": best[1], "n": len(vals), "rate": round((best[1] + 1) / (len(vals) + 2), 2),
+                                    "last5": vals, "likely": round(likely)})
+    out.sort(key=lambda o: (-o["rate"], -o["likely"] / o["line"]))
+    return {"week": wk, "singles": out[:10],
+            "acca": acca(out, lambda o: frozenset((o["team"], o["opp"])))}
+
+
+res = {"updated": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d %H:%M UTC")}
+print("picks version 3")
+for name, fn in [("football", football), ("nfl", nfl_picks)]:
+    try:
+        res[name] = fn()
+        print(name, "ok")
+    except Exception as e:
+        print(name, "failed:", e)
+(OUT / "picks.json").write_text(json.dumps(res))
