@@ -68,13 +68,12 @@ def match_team(name, names):
 
 
 def main():
-    print("lower leagues version 1")
+    print("lower leagues version 2")
     data = json.loads(FILE.read_text())
     games = data["games"]
     seen = {(g["home_name"], g["away_name"], g["date"]) for g in games}
     y = TODAY.year if TODAY.month >= 7 else TODAY.year - 1
     code = f"{y % 100:02d}{(y + 1) % 100:02d}"
-    rng = f"{TODAY:%Y%m%d}-{TODAY + dt.timedelta(days=7):%Y%m%d}"
     added = 0
     for d, (slug, label) in LEAGUES.items():
         try:
@@ -84,8 +83,14 @@ def main():
                 df[c] = df[c].fillna(0)
             df["HCards"], df["ACards"] = df.HY + df.HR, df.AY + df.AR
             names = set(df.HomeTeam) | set(df.AwayTeam)
-            u = f"https://site.api.espn.com/apis/site/v2/sports/soccer/{slug}/scoreboard?dates={rng}"
-            events = requests.get(u, headers=UA, timeout=30).json().get("events", [])
+            events = []
+            for i in range(8):
+                day = TODAY + dt.timedelta(days=i)
+                u = f"https://site.api.espn.com/apis/site/v2/sports/soccer/{slug}/scoreboard?dates={day:%Y%m%d}"
+                r = requests.get(u, headers=UA, timeout=30)
+                if i == 0:
+                    print("  ESPN reply:", r.status_code, r.text[:160].replace("\n", " "))
+                events += r.json().get("events", [])
             print(label, ":", len(events), "events from ESPN")
             for e in events:
                 comp = e["competitions"][0]["competitors"]
