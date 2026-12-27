@@ -13,22 +13,29 @@ fixtures = function (d, lg) {
 };
 
 const legFb = s => `<div class="bet"><span>${s.match}<small>${s.league}, ${day(s.date)} ${s.time || ''}</small></span><span class="r"><span class="chip ${s.dir.toLowerCase()}">${s.dir} ${s.line} ${s.market.replace('Total ', '')}</span><small>hit in ${pct(s.rate)} of recent games</small></span></div>`;
-const legNfl = r => `<div class="bet"><span>${r.name}<small>${r.team} vs ${r.opp}, last 5: ${r.last5.join(' ')}</small></span><span class="r"><span class="chip over">Over ${r.line} ${r.market}</span><small>beat it in ${r.hits} of ${r.n}, likely ${r.likely}</small></span></div>`;
-const accaHtml = (a, leg) => !a ? '' : `<h2>Bet of the week: ${a.legs.length === 3 ? 'treble' : 'double'}</h2>` + a.legs.map(leg).join('') +
+const legNfl = r => `<div class="bet"><span>${r.name}<small>${r.team} vs ${r.opp}, last 5: ${r.last5.join(' ')}${r.replaced ? '. Replaces a player who was ruled out' : ''}</small></span><span class="r"><span class="chip over">Over ${r.line} ${r.market}</span><small>beat it in ${r.hits} of ${r.n}, likely ${r.likely}</small></span></div>`;
+const accaHtml = (a, leg) => !a ? '' : '<h2>Treble of the day</h2>' + a.legs.map(leg).join('') +
   `<p class="note">The most consistent picks, one per game. Their past hit rates combine to roughly ${pct(a.combined)}, a rough guide only.</p>`;
+const lockNote = (src, extra) => `<p class="note" style="margin-top:12px">Best bets for ${day(src.pick_date)}. They are picked once at the start of the day and locked, so they do not change.${extra || ''}</p>`;
+const noPicks = src => empty('No best bets today.' + (src.next_date ? ' Next matches: ' + day(src.next_date) + '.' : ''));
 
 betsFootball = function (d) {
   if (!d || !P || !P.football) return _betsFootball(d);
   const F = P.football;
-  const h = accaHtml(F.acca, legFb) + (F.singles.length ? '<h2>Best single bets</h2>' + F.singles.map(legFb).join('') +
-    '<p class="note">Each pick is a line that both teams have beaten (or stayed under) in at least 70% of their recent home or away games.</p>' : '');
-  return (h || empty('No strong picks this week.')) + PNOTE + NOTE;
+  if (!F.singles.length) return noPicks(F) + PNOTE + NOTE;
+  return lockNote(F) + accaHtml(F.acca, legFb) + '<h2>Best single bets</h2>' + F.singles.map(legFb).join('') +
+    '<p class="note">Each pick is a line that both teams have beaten in at least 70% of their recent home or away games.</p>' + PNOTE + NOTE;
 };
 
 betsNfl = function (d) {
   if (!d || !P || !P.nfl) return _betsNfl(d);
   const N = P.nfl;
-  const h = accaHtml(N.acca, legNfl) + (N.singles.length ? `<h2>Week ${N.week}: best single bets</h2>` + N.singles.map(legNfl).join('') +
-    '<p class="note">Each pick is a yardage line the player beat in at least 4 of his last 5 games and that sits below his likely total against this opponent.</p>' : '');
-  return (h || empty('No strong picks this week.')) + PNOTE + NOTE;
+  if (!N.singles.length) return noPicks(N) + PNOTE + NOTE;
+  return lockNote(N, ' A pick only changes if the player is ruled out before kick-off.') + accaHtml(N.acca, legNfl) + `<h2>Week ${N.week}: best single bets</h2>` + N.singles.map(legNfl).join('') +
+    '<p class="note">Each pick is a yardage line the player beat in at least 4 of his last 5 games and that sits below his likely total against this opponent.</p>' + PNOTE + NOTE;
 };
+
+window.addEventListener('load', () => {
+  const _rt = racingToday;
+  racingToday = () => _rt().replace('Locked: racing has started, so these will not change.', 'Locked in for today: these will not change.');
+});
