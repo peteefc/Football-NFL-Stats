@@ -169,7 +169,7 @@ def settle(sel, results, kind):
 
 
 def main():
-    print("racing version 1")
+    print("racing version 2")
     if not USER or not PASSWORD:
         print("no racing credentials set")
         (OUT / "racing.json").write_text(json.dumps({"updated": NOW.strftime("%Y-%m-%d %H:%M"), "note": "Racing data is not connected yet."}))
@@ -197,18 +197,12 @@ def main():
             top = sorted(o, key=lambda x: -x["p_win"])[:3]
             summary.append({"course": r["course"], "off": r["off_dt"], "name": r["race_name"], "going": r.get("going"), "runners": len(r["runners"]),
                             "top": [{"horse": x["horse"], "form": x["form"], "p_win": x["p_win"]} for x in top]})
-        if day is None or not day["locked"]:
+        if day is None:  # picks are made once for the day and never changed afterwards
             future = [r for r in races if dt.datetime.fromisoformat(r["off_dt"]) > NOW]
             nap, ew = choose(future)
             if nap:
-                if day is None:
-                    day = {"date": today, "locked": False, "nap": None, "ew": None}
-                    hist["days"].append(day)
-                day["nap"], day["ew"] = nap, ew
-        if day and not day["locked"]:
-            firsts = [dt.datetime.fromisoformat(s["off"]) for s in (day["nap"], day["ew"]) if s]
-            if firsts and min(firsts) <= NOW:
-                day["locked"] = True
+                day = {"date": today, "locked": True, "nap": nap, "ew": ew}
+                hist["days"].append(day)
     except Exception as e:
         note = "Could not load today's racecards: " + str(e)[:140]
         print("racecards failed:", e)
