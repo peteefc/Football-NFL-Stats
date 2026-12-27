@@ -24,6 +24,10 @@ jobs:
         env:
           RACING_API_USER: ${{ secrets.RACING_API_USER }}
           RACING_API_PASSWORD: ${{ secrets.RACING_API_PASSWORD }}
+      - run: python lucky15.py
+        env:
+          RACING_API_USER: ${{ secrets.RACING_API_USER }}
+          RACING_API_PASSWORD: ${{ secrets.RACING_API_PASSWORD }}
       - name: Save data
         run: |
           git config user.name "data-bot"
