@@ -21,9 +21,9 @@ jobs:
         env:
           API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
       - run: python lower_leagues.py
-      - run: sed 's/singles\[:10\]/singles[:40]/' picks.py > picks_run.py
+      - run: sed -e 's/singles\[:10\]/singles[:300]/' -e 's/out\[:10\]/out[:300]/' picks.py > picks_run.py
       - run: python picks_run.py
-      - run: python history.py
+      - run: python history3.py
       - run: python extras.py
       - name: Save data
         run: |
