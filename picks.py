@@ -188,3 +188,58 @@ def football():
     print("extra fixtures added:", len(extra))
     singles = suggest(existing + extra, T)
     return {"extra_games": extra, "singles": singles[:10], "acca": acca(singles, lambda s: s["match"])}
+
+# --------------------------------------------------------------------- NFL
+def nfl_picks():
+    s = TODAY.year if TODAY.month >= 6 else TODAY.year - 1
+    g = get("https://github.com/nflverse/nfldata/raw/master/data/games.csv", "utf-8")
+    g = g[(g.season == s) & (g.game_type == "REG")]
+    p = get(f"https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_week_{s}.csv", "utf-8")
+    p = p[p.season_type == "REG"].copy()
+    cols = ["passing_yards", "rushing_yards", "receiving_yards"]
+    p[cols] = p[cols].fillna(0)
+    conc, lg = {}, {}
+    for k, c in [("pass", "passing_yards"), ("rush", "rushing_yards"), ("rec", "receiving_yards")]:
+        w = p.groupby(["opponent_team", "week"])[c].sum().reset_index().sort_values("week")
+        per = w.groupby("opponent_team").tail(5).groupby("opponent_team")[c].mean()
+        conc[k], lg[k] = per.to_dict(), float(per.mean())
+    pend = g[g.away_score.isna()]
+    wk = int(pend.week.min()) if len(pend) else int(g.week.max())
+    markets = (("passing_yards", "pass", ["QB"], 180, "passing yards"),
+               ("rushing_yards", "rush", ["RB", "QB", "FB", "WR"], 45, "rushing yards"),
+               ("receiving_yards", "rec", ["WR", "TE", "RB"], 40, "receiving yards"))
+    out = []
+    for _, r in g[g.week == wk].iterrows():
+        for team, opp in ((r.away_team, r.home_team), (r.home_team, r.away_team)):
+            latest = p[p.team == team].week.max()
+            for col, k, pos, floor, label in markets:
+                d = p[(p.team == team) & p.position.isin(pos)]
+                for name, x in d.groupby("player_display_name"):
+                    x = x.sort_values("week")
+                    vals = [int(i) for i in x[col].tolist()[-5:]]
+                    if x.week.max() < latest - 1 or len(vals) < 4 or sum(vals) / len(vals) < floor:
+                        continue
+                    likely = sum(vals) / len(vals) * conc[k].get(opp, lg[k]) / lg[k]
+                    best = None
+                    for L in [i * 5 + 0.5 for i in range(1, 80)]:
+                        hits = sum(v > L for v in vals)
+                        if hits >= 4 and L <= likely * 0.9 and L >= 0.65 * sum(vals) / len(vals):
+                            best = (L, hits)
+                    if best:
+                        out.append({"name": name, "team": team, "opp": opp, "market": label, "line": best[0],
+                                    "hits": best[1], "n": len(vals), "rate": round((best[1] + 1) / (len(vals) + 2), 2),
+                                    "last5": vals, "likely": round(likely)})
+    out.sort(key=lambda o: (-o["rate"], -o["likely"] / o["line"]))
+    return {"week": wk, "singles": out[:10],
+            "acca": acca(out, lambda o: frozenset((o["team"], o["opp"])))}
+
+
+res = {"updated": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d %H:%M UTC")}
+print("picks version 3")
+for name, fn in [("football", football), ("nfl", nfl_picks)]:
+    try:
+        res[name] = fn()
+        print(name, "ok")
+    except Exception as e:
+        print(name, "failed:", e)
+(OUT / "picks.json").write_text(json.dumps(res))
