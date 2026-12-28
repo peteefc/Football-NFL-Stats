@@ -9,6 +9,28 @@ api, score_race, pick, settle = ns["api"], ns["score_race"], ns["pick"], ns["set
 LON, NOW, OUT, USER, PASSWORD = ns["LON"], ns["NOW"], ns["OUT"], ns["USER"], ns["PASSWORD"]
 
 
+def sp_decimal(text):
+    t = str(text or "").strip().lower()
+    if t in ("evs", "evens", "ev"):
+        return 2.0
+    try:
+        if "/" in t:
+            n, d = t.split("/")
+            return round(1 + float(n) / float(d), 2)
+        return float(t) or 0
+    except ValueError:
+        return 0
+
+
+def fix_sp(sel):
+    """Fill in a missing decimal price from the fractional starting price, then recompute points."""
+    r = sel.get("result") if sel else None
+    if not r:
+        return
+    if not r.get("sp_dec"):
+        r["sp_dec"] = sp_decimal(r.get("sp"))
+
+
 def l15_points(picks):
     """Profit or loss in points at starting price: 15 points staked, 1 point on each of the 15 bets."""
     if any(p["outcome"] in (None, "unknown") for p in picks):
@@ -26,7 +48,7 @@ def l15_points(picks):
 
 
 def main():
-    print("lucky 15 version 1")
+    print("lucky 15 version 2")
     if not USER or not PASSWORD:
         print("no racing credentials set")
         return
@@ -40,6 +62,7 @@ def main():
     if day is None:
         print("no picks for today yet")
         return
+    day["ew"] = None  # the each-way bet has been retired
     if "l15" not in day:  # made once, then never changed
         try:
             cards = api("/v1/racecards/free", day="today")["racecards"]
@@ -76,9 +99,17 @@ def main():
         for p in day["l15"]:
             settle(p, results, "nap")
     for d in hist["days"]:
+        nap = d.get("nap")
+        if nap:
+            fix_sp(nap)
+            sp = (nap.get("result") or {}).get("sp_dec") or 0
+            if nap.get("outcome") == "won" and sp:
+                nap["points"] = round(sp - 1, 2)
         legs = d.get("l15")
         if not legs:
             continue
+        for p in legs:
+            fix_sp(p)
         if d["date"] < today:
             for p in legs:
                 if p["outcome"] is None:
@@ -89,6 +120,7 @@ def main():
     if rf.exists():
         r = json.loads(rf.read_text())
         r["l15"], r["l15_points"] = day.get("l15"), day.get("l15_points")
+        r["nap"], r["ew"] = day.get("nap"), None
         rf.write_text(json.dumps(r))
 
 
