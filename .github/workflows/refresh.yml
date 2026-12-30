@@ -25,6 +25,8 @@ jobs:
       - run: python picks_run.py
       - run: python history3.py
       - run: python extras.py
+      - run: python nationalleague.py
+        continue-on-error: true
       - name: Save data
         run: |
           git config user.name "data-bot"
@@ -32,6 +34,6 @@ jobs:
           git add data
           if ! git diff --cached --quiet; then
             git commit -m "Update data"
-            git pull --rebase -X theirs
+            git pull --rebase -X threats
             git push
           fi
