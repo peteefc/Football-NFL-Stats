@@ -2,7 +2,7 @@ LG.push(['A-League', 'A-League'], ['National League', 'National League']);
 const pf = x => x == null ? '–' : Math.round(x * 100) + '%';
 const _mtableG = mtable;
 mtable = function (g) {
-  const h = _mtableG(g);
+  const h = g.note ? `<p class="note">${g.note}</p>` : _mtableG(g);
   const H = g.home && g.home.goals, A = g.away && g.away.goals;
   if (!H || !A) return h;
   const row = (l, k, f) => `<tr><td>${l}</td><td>${f(H[k].home)}</td><td>${f(A[k].away)}</td></tr>`;
