@@ -25,7 +25,7 @@ jobs:
       - run: python picks_run.py
       - run: python history3.py
       - run: python extras.py
-      - run: python nationalleague.py
+      - run: python nationalleague2.py
         continue-on-error: true
       - name: Save data
         run: |
