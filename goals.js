@@ -1,4 +1,4 @@
-LG.push(['A-League', 'A-League']);
+LG.push(['A-League', 'A-League'], ['National League', 'National League']);
 const pf = x => x == null ? '–' : Math.round(x * 100) + '%';
 const _mtableG = mtable;
 mtable = function (g) {
